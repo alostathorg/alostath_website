@@ -2470,3 +2470,11 @@
   .admin-reg-actions .admin-btn { flex: 1 1 auto; }
   .admin-message { font-size: 15px; padding: 14px 16px; }
 }
+
+/* ── Member page: membership card ───────────────────────────── */
+.admin-membercard { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.admin-membercard-img img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 14px 30px -18px rgba(20,27,13,.6); }
+.admin-membercard-side { display: flex; flex-direction: column; gap: 14px; }
+.admin-membercard-form { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--hairline); }
+.admin-membercard-form .admin-btn { align-self: flex-start; }
+@media (max-width: 760px) { .admin-membercard { grid-template-columns: 1fr; } }

@@ -86,3 +86,31 @@
   .cm-member { max-width: 340px; }
 }
 @media (prefers-reduced-motion: reduce) { .cm-member, .cm-benefits-ico { transition: none; } }
+
+/* ── بطاقة العضوية — /community/card/[cardId] ─────────────────── */
+.cmc { max-width: 880px; margin: 0 auto; padding: clamp(56px,9vh,96px) clamp(20px,5vw,40px); text-align: center; }
+.cmc-head h1 { font-size: clamp(28px,3.4vw,40px); font-weight: 700; color: var(--ink); margin: 10px 0 10px; }
+.cmc-head p { text-align: center; font-size: 16.5px; line-height: 1.85; color: var(--text-muted); margin: 0; }
+.cmc-body { margin-top: 36px; }
+.cmc-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface-1); border: 1px solid var(--hairline); }
+.cmc-tabs button { border: 0; background: none; padding: 9px 20px; border-radius: 999px; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: background .2s ease, color .2s ease; }
+.cmc-tabs button.is-on { background: var(--olive-900); color: var(--ink-inverse); }
+.cmc-preview { margin: 28px auto 0; }
+.cmc-preview img { display: block; width: 100%; height: auto; margin-inline: auto; filter: drop-shadow(0 30px 40px rgba(20,27,13,.35)); }
+.cmc-preview.is-story img { max-width: 340px; border-radius: 22px; }
+.cmc-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 32px; }
+.cmc-note { margin: 16px 0 0; font-size: 14.5px; color: var(--text-muted); }
+.cmc-foot { text-align: center; margin: 40px 0 0; font-size: 15px; color: var(--text-muted); }
+.cmc-foot a { color: var(--olive-600); font-weight: 600; }
+
+/* Join form → the new member's card, straight after sending */
+.cm-done-card { padding-top: 8px; }
+.cm-done-k { display: inline-block; margin-bottom: 10px; font-size: 13px; font-weight: 600; color: var(--gold-600); }
+.cm-done-card .cmc-body { margin-top: 4px; }
+.cm-done-card .cmc-preview { margin-top: 22px; }
+.cm-done-card .cmc-actions { margin-top: 24px; }
+.cm-done-link { display: inline-block; margin-top: 26px; font-size: 15px; font-weight: 600; color: var(--olive-600); }
+/* Clear the fixed site header when the join form scrolls its result into view. */
+#join .cm-panel { scroll-margin-top: 96px; }
+/* Once the visitor's own card is on screen, the generic one beside the form is redundant. */
+.cm-split:has(.cm-done-card) .cm-member { display: none; }
