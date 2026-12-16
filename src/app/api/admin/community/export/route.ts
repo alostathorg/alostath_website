@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isAdmin } from "@/lib/supabase/auth";
-import { MEMBER_STATUS_LABEL, safeSearchTerm } from "@/lib/community";
+import { MEMBER_STATUS_LABEL, memberCode, parseMemberNumber, safeSearchTerm } from "@/lib/community";
 import { latinDigitsDeep } from "@/lib/format";
 import type { CommunityMember } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 const COLUMNS: { key: string; header: string; get: (m: CommunityMember) => string }[] = [
+  { key: "member_no", header: "رقم العضوية", get: (m) => memberCode(m.member_no) },
   { key: "full_name", header: "الاسم", get: (m) => m.full_name },
   { key: "email", header: "البريد الإلكتروني", get: (m) => m.email },
   { key: "phone", header: "الجوال", get: (m) => m.phone ?? "" },
@@ -45,7 +46,10 @@ export async function GET(request: Request) {
   let query = supabase.from("community_members").select("*").order("created_at", { ascending: false });
   if (status) query = query.eq("status", status);
   const term = safeSearchTerm(q);
-  if (term) {
+  const memberNo = parseMemberNumber(q);
+  if (memberNo !== null) {
+    query = query.eq("member_no", memberNo);
+  } else if (term) {
     const like = `%${term}%`;
     query = query.or(
       `full_name.ilike.${like},email.ilike.${like},specialization.ilike.${like},workplace.ilike.${like},city.ilike.${like}`,

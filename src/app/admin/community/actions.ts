@@ -7,6 +7,7 @@ import { isAdmin } from "@/lib/supabase/auth";
 import { emailConfigured, renderBroadcastEmail, sendBatch } from "@/lib/email";
 import { latinDigitsDeep, toLatinDigits } from "@/lib/format";
 import type { BroadcastAudience, CommunityBroadcast, IdeaStatus, MemberStatus } from "@/lib/types";
+import { sendCardEmail } from "@/lib/memberCardMail";
 
 // Same guard as admin/actions.ts. Kept local rather than imported: exporting it
 // from a "use server" module would publish it as a callable server action.
@@ -50,6 +51,137 @@ export async function deleteMember(id: string) {
   await requireAdmin();
   const supabase = await createClient();
   const { error } = await supabase.from("community_members").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath(MEMBERS);
+}
+
+// ── Membership cards ─────────────────────────────────────────────────────────
+
+/**
+ * Name and specialization are printed on the card, and since 0007 a repeat
+ * join-form submission no longer changes them — so the team edits them here.
+ */
+export async function saveMemberCard(id: string, form: FormData) {
+  await requireAdmin();
+  const full_name = toLatinDigits(String(form.get("full_name") ?? "").trim()).slice(0, 120);
+  const specialization = toLatinDigits(String(form.get("specialization") ?? "").trim()).slice(0, 120);
+  if (!full_name) throw new Error("الاسم مطلوب");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("community_members")
+    .update({ full_name, specialization: specialization || null })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath(MEMBERS);
+  revalidatePath(`${MEMBERS}/${id}`);
+}
+
+type CardRow = { id: string; email: string; full_name: string; token: string; card_id: string; status: MemberStatus; card_sent_at: string | null };
+
+/** Send one member their card again, from their page. */
+export async function resendMemberCard(id: string) {
+  await requireAdmin();
+  if (!emailConfigured()) throw new Error("لم يُضبط مفتاح RESEND_API_KEY على الخادم");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("community_members")
+    .select("id, email, full_name, token, card_id, status, card_sent_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const m = data as CardRow | null;
+  if (!m) throw new Error("العضو غير موجود");
+  if (m.status === "blocked") throw new Error("هذا العضو محظور — لا تُرسل بطاقته.");
+
+  const sent = await sendCardEmail(m.card_sent_at ? "resend" : "existing", m);
+  if (!sent.ok) {
+    await supabase.from("community_members").update({ card_send_error: sent.error }).eq("id", id);
+    revalidatePath(`${MEMBERS}/${id}`);
+    throw new Error(`تعذّر الإرسال: ${sent.error}`);
+  }
+  revalidatePath(MEMBERS);
+  revalidatePath(`${MEMBERS}/${id}`);
+}
+
+/**
+ * Who the one-off "send cards to existing members" run is for: active members
+ * whose card has never gone out. Unsubscribed and blocked members are left
+ * alone, and an address that already failed is skipped until the team retries.
+ */
+function cardBacklog(supabase: Awaited<ReturnType<typeof createClient>>, countOnly = false) {
+  return supabase
+    .from("community_members")
+    .select("id, email, full_name, token, card_id, status, card_sent_at", { count: "exact", head: countOnly })
+    .eq("status", "active")
+    .is("card_sent_at", null)
+    .is("card_send_error", null);
+}
+
+export async function cardBacklogStatus(): Promise<{ pending: number; failed: number }> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { count: pending } = await cardBacklog(supabase, true);
+  const { count: failed } = await supabase
+    .from("community_members")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "active")
+    .is("card_sent_at", null)
+    .not("card_send_error", "is", null);
+  return { pending: pending ?? 0, failed: failed ?? 0 };
+}
+
+/**
+ * Card emails carry an attachment, so they go one per API call rather than
+ * through the batch endpoint — and Resend allows a couple of calls a second.
+ * Ten per server action keeps each call to a few seconds; the panel loops.
+ */
+const CARD_BATCH = 10;
+const CARD_GAP_MS = 600;
+
+export async function sendCardBacklogBatch(): Promise<{ sent: number; failed: number; remaining: number }> {
+  await requireAdmin();
+  if (!emailConfigured()) throw new Error("لم يُضبط مفتاح RESEND_API_KEY على الخادم");
+  const supabase = await createClient();
+
+  const { data, error } = await cardBacklog(supabase).order("member_no").limit(CARD_BATCH);
+  if (error) throw new Error(error.message);
+
+  let sent = 0;
+  let failed = 0;
+  for (const m of (data ?? []) as CardRow[]) {
+    // Claim the member first: if this panel is open twice, only one run wins.
+    const { data: claimed } = await supabase
+      .from("community_members")
+      .update({ card_sent_at: new Date().toISOString() })
+      .eq("id", m.id)
+      .is("card_sent_at", null)
+      .select("id");
+    if (!claimed?.length) continue;
+
+    const r = await sendCardEmail("existing", m);
+    if (r.ok) sent++;
+    else {
+      failed++;
+      await supabase.from("community_members").update({ card_sent_at: null, card_send_error: r.error }).eq("id", m.id);
+    }
+    await new Promise((res) => setTimeout(res, CARD_GAP_MS));
+  }
+
+  const { count } = await cardBacklog(supabase, true);
+  revalidatePath(MEMBERS);
+  return { sent, failed, remaining: count ?? 0 };
+}
+
+/** Put members whose card failed back in the queue. */
+export async function retryFailedCards() {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("community_members")
+    .update({ card_send_error: null })
+    .eq("status", "active")
+    .is("card_sent_at", null)
+    .not("card_send_error", "is", null);
   if (error) throw new Error(error.message);
   revalidatePath(MEMBERS);
 }

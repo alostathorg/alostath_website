@@ -28,11 +28,18 @@ const C = {
   inkInverse: "#F4F6EE",
 };
 
+export interface EmailAttachment {
+  filename: string;
+  /** Base64-encoded file contents. */
+  content: string;
+}
+
 export interface EmailMessage {
   to: string;
   subject: string;
   html: string;
   headers?: Record<string, string>;
+  attachments?: EmailAttachment[];
 }
 
 export type SendResult = { ok: true; id?: string } | { ok: false; error: string };
@@ -45,7 +52,7 @@ function fromAddress(): string {
   // Strip wrapping quotes — the value contains spaces and angle brackets, so
   // it is usually quoted in .env, same defensive trim as lib/supabase/public.ts.
   const raw = process.env.COMMUNITY_FROM_EMAIL?.trim().replace(/^["']|["']$/g, "");
-  return raw || "مجتمع الأستاذ <community@ostath.sa>";
+  return raw || "مجتمع الأستاذ <contact@ostath.sa>";
 }
 
 /** Absolute site origin, needed for unsubscribe links inside emails. */
@@ -70,6 +77,26 @@ export function unsubscribeUrl(token: string): string {
  */
 export function unsubscribePostUrl(token: string): string {
   return `${siteUrl()}/api/community/unsubscribe?t=${encodeURIComponent(token)}`;
+}
+
+/** بطاقة العضوية — the page a member downloads and shares their card from. */
+export function cardPageUrl(cardId: string): string {
+  return `${siteUrl()}/community/card/${encodeURIComponent(cardId)}`;
+}
+
+/**
+ * The card PNG. `version` (the row's updated_at, see cardVersion()) is part of
+ * the URL so the CDN serves a fresh image after the dashboard edits a name.
+ */
+export function cardImageUrl(
+  cardId: string,
+  opts: { layout?: "card" | "story"; download?: boolean; version?: string } = {},
+): string {
+  const q = new URLSearchParams();
+  if (opts.layout === "story") q.set("layout", "story");
+  if (opts.download) q.set("download", "1");
+  q.set("v", opts.version ?? "1");
+  return `${siteUrl()}/api/community/card/${encodeURIComponent(cardId)}?${q}`;
 }
 
 async function post(path: string, body: unknown): Promise<{ ok: boolean; status: number; json: unknown }> {
@@ -99,7 +126,14 @@ function errorText(status: number, json: unknown): string {
 }
 
 function payload(m: EmailMessage) {
-  return { from: fromAddress(), to: [m.to], subject: m.subject, html: m.html, headers: m.headers };
+  return {
+    from: fromAddress(),
+    to: [m.to],
+    subject: m.subject,
+    html: m.html,
+    headers: m.headers,
+    ...(m.attachments?.length ? { attachments: m.attachments } : {}),
+  };
 }
 
 export async function sendEmail(m: EmailMessage): Promise<SendResult> {
@@ -213,22 +247,84 @@ function paragraphs(lines: string[]): string {
     .join("\n");
 }
 
-export function renderWelcomeEmail(member: { full_name: string; token: string }): { subject: string; html: string } {
-  const subject = "أهلاً بك في مجتمع الأستاذ";
+/**
+ * Why this card email is going out:
+ *   welcome   a brand-new member, straight after the form;
+ *   again     someone sent the form with an address that is already a member;
+ *   existing  a member from before cards existed, sent from the dashboard;
+ *   resend    the team re-sent it from the member's page in the dashboard.
+ */
+export type CardEmailKind = "welcome" | "again" | "existing" | "resend";
+
+const CARD_COPY: Record<CardEmailKind, { subject: string; preheader: string; title: (n: string) => string; lines: string[] }> = {
+  welcome: {
+    subject: "أهلاً بك في مجتمع الأستاذ",
+    preheader: "بطاقة عضويتك جاهزة، ويمكنك تحميلها ومشاركتها.",
+    title: (n) => `أهلاً ${n}`,
+    lines: [
+      "شكراً لانضمامك إلى مجتمع الأستاذ، يسعدنا أن تكون معنا.",
+      "أرفقنا لك بطاقة عضويتك باسمك ورقمك، ويمكنك تحميلها بمقاس البطاقة أو بمقاس الستوري ومشاركتها مع زملائك.",
+      "سنوافيك بأخبار الجوائز والبرامج والمبادرات أولاً بأول، ونتطلع إلى سماع أفكارك ومشاركتك معنا.",
+    ],
+  },
+  again: {
+    subject: "بطاقة عضويتك في مجتمع الأستاذ",
+    preheader: "أنت عضو معنا، وهذه بطاقتك.",
+    title: (n) => `أهلاً ${n}`,
+    lines: [
+      "وصلنا طلب انضمام جديد ببريدك الإلكتروني، وبما أنك عضو معنا من قبل، أعدنا إرسال بطاقة عضويتك مرفقة مع هذه الرسالة.",
+      "إذا لم تكن أنت من أرسل الطلب فتجاهل هذه الرسالة، ولن يتغير شيء في عضويتك.",
+    ],
+  },
+  existing: {
+    subject: "بطاقة عضويتك في مجتمع الأستاذ جاهزة",
+    preheader: "شكراً لأنك معنا، هذه بطاقة عضويتك.",
+    title: (n) => `أهلاً ${n}`,
+    lines: [
+      "شكراً لأنك من أوائل أعضاء مجتمع الأستاذ. هذه بطاقة عضويتك، وتجدها مرفقة مع الرسالة.",
+      "يمكنك تحميلها بمقاس البطاقة أو بمقاس الستوري ومشاركتها مع زملائك.",
+    ],
+  },
+  resend: {
+    subject: "بطاقة عضويتك في مجتمع الأستاذ",
+    preheader: "أرسلنا لك بطاقة عضويتك مرة أخرى.",
+    title: (n) => `أهلاً ${n}`,
+    lines: [
+      "أرسلنا لك بطاقة عضويتك في مجتمع الأستاذ مرة أخرى، وتجدها مرفقة مع هذه الرسالة.",
+      "يمكنك تحميلها بمقاس البطاقة أو بمقاس الستوري ومشاركتها مع زملائك.",
+    ],
+  },
+};
+
+export function renderCardEmail(
+  kind: CardEmailKind,
+  member: { full_name: string; token: string; member_no: string; card_id: string; version?: string },
+): { subject: string; html: string; headers: Record<string, string> } {
+  const copy = CARD_COPY[kind];
+  const page = cardPageUrl(member.card_id);
+  const img = cardImageUrl(member.card_id, { version: member.version });
   const html = shell({
-    preheader: "شكراً لانضمامك — سنصل إليك أولاً بكل جديد.",
+    preheader: copy.preheader,
     body: `
-<h1 style="margin:0 0 14px;font-size:23px;font-weight:700;color:${C.ink};">أهلاً ${text(member.full_name)} 👋</h1>
-${paragraphs([
-  "سعدنا بانضمامك إلى «مجتمع الأستاذ» — المساحة التي نجمع فيها المعلّمين والمعلّمات حول برامج المؤسسة وجوائزها ومبادراتها.",
-  "من الآن فصاعداً ستصلك أخبار الجوائز والمبادرات والمجلس أولاً بأول، وستُدعى للمساهمة بأفكارك في تطوير ما نعمل عليه.",
-  "وإن كانت لديك فكرة تودّ مشاركتنا إياها الآن، فبابنا مفتوح.",
-])}
-${button("شارك فكرتك", `${siteUrl()}/community#idea`)}`,
-    footer: `أُرسلت هذه الرسالة إلى عضو في مجتمع الأستاذ.<br>
+<h1 style="margin:0 0 14px;font-size:23px;font-weight:700;color:${C.ink};">${text(copy.title(member.full_name))}</h1>
+${paragraphs(copy.lines.slice(0, 2))}
+<a href="${esc(page)}" style="display:block;margin:22px 0 8px;text-decoration:none;">
+  <img src="${esc(img)}" width="540" alt="${esc(`بطاقة عضوية ${member.full_name} في مجتمع الأستاذ، رقم ${member.member_no}`)}" style="display:block;width:100%;max-width:540px;height:auto;border:0;border-radius:14px;">
+</a>
+<p style="margin:0 0 18px;font-size:13px;color:${C.inkSubtle};">رقم العضوية: <span dir="ltr" style="font-family:'IBM Plex Mono',Consolas,monospace;color:${C.ink};">${esc(member.member_no)}</span></p>
+${paragraphs(copy.lines.slice(2))}
+${button("حمّل بطاقتك وشاركها", page)}`,
+    footer: `وصلتك هذه الرسالة لأنك عضو في مجتمع الأستاذ.<br>
 <a href="${esc(unsubscribeUrl(member.token))}" style="color:${C.inkSubtle};">إلغاء الاشتراك</a> · مؤسسة الأستاذ`,
   });
-  return { subject, html };
+  return {
+    subject: copy.subject,
+    html,
+    headers: {
+      "List-Unsubscribe": `<${unsubscribePostUrl(member.token)}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  };
 }
 
 export function renderBroadcastEmail(

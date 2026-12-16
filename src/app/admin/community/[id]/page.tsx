@@ -2,9 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatArabicDate, latinDigitsDeep } from "@/lib/format";
-import { IDEA_STATUS_LABEL, MEMBER_STATUS_LABEL } from "@/lib/community";
+import { IDEA_STATUS_LABEL, MEMBER_STATUS_LABEL, memberCode } from "@/lib/community";
+import { emailConfigured } from "@/lib/email";
+import { cardVersion } from "@/lib/memberCardData";
 import type { CommunityIdea, CommunityMember, MemberStatus } from "@/lib/types";
-import { saveMemberNote } from "../actions";
+import { saveMemberCard, saveMemberNote } from "../actions";
+import ResendCardButton from "../ResendCardButton";
 import MemberStatusSelect from "../MemberStatusSelect";
 import MemberDeleteButton from "../MemberDeleteButton";
 
@@ -42,7 +45,7 @@ export default async function MemberDetail({ params }: { params: Promise<{ id: s
         <div>
           <h1 className="admin-title">{m.full_name}</h1>
           <p className="admin-subtitle">
-            انضمّ في {formatArabicDate(m.created_at.slice(0, 10))} · {MEMBER_STATUS_LABEL[m.status]}
+            <span dir="ltr">{memberCode(m.member_no)}</span> · انضمّ في {formatArabicDate(m.created_at.slice(0, 10))} · {MEMBER_STATUS_LABEL[m.status]}
             {m.wants_updates ? " · يستقبل الرسائل" : " · لا يستقبل الرسائل"}
           </p>
         </div>
@@ -79,6 +82,46 @@ export default async function MemberDetail({ params }: { params: Promise<{ id: s
             <p style={{ fontSize: 15, lineHeight: 1.9, color: "var(--text-muted)", margin: 0, whiteSpace: "pre-wrap" }}>{m.bio}</p>
           </>
         )}
+      </div>
+
+      <div className="admin-card">
+        <h2 className="admin-card-title">بطاقة العضوية · <span dir="ltr">{memberCode(m.member_no)}</span></h2>
+        <div className="admin-membercard">
+          <a href={`/community/card/${m.card_id}`} target="_blank" rel="noopener" className="admin-membercard-img">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/api/community/card/${m.card_id}?v=${cardVersion(m.updated_at)}`} alt={`بطاقة ${m.full_name}`} width={1586} height={1000} />
+          </a>
+          <div className="admin-membercard-side">
+            <p className="admin-card-hint" style={{ margin: 0 }}>
+              {m.card_sent_at
+                ? `أُرسلت البطاقة بالبريد في ${formatArabicDate(m.card_sent_at.slice(0, 10))}.`
+                : "لم تُرسل البطاقة بالبريد بعد."}
+            </p>
+            {m.card_send_error && (
+              <div className="admin-error" style={{ margin: 0 }}>تعذّر آخر إرسال: {m.card_send_error}</div>
+            )}
+            <span className="admin-rowactions">
+              <ResendCardButton id={m.id} email={m.email} sentBefore={!!m.card_sent_at} disabled={!emailConfigured() || m.status === "blocked"} />
+              <a href={`/community/card/${m.card_id}`} target="_blank" rel="noopener" className="admin-btn admin-btn-ghost">فتح صفحة البطاقة</a>
+            </span>
+            {m.status === "blocked" && <p className="admin-hint" style={{ margin: 0 }}>العضو محظور، فبطاقته لا تُعرض ولا تُرسل.</p>}
+
+            <form action={saveMemberCard.bind(null, m.id)} className="admin-membercard-form">
+              <p className="admin-card-hint" style={{ margin: 0 }}>
+                الاسم والتخصص يظهران على البطاقة، ولا يغيّرهما إرسال نموذج الانضمام مرةً أخرى — عدّلهما من هنا.
+              </p>
+              <div className="admin-field">
+                <label className="admin-label" htmlFor="mc-name">الاسم على البطاقة</label>
+                <input className="admin-input" id="mc-name" name="full_name" defaultValue={m.full_name} maxLength={120} required />
+              </div>
+              <div className="admin-field">
+                <label className="admin-label" htmlFor="mc-spec">التخصص</label>
+                <input className="admin-input" id="mc-spec" name="specialization" defaultValue={m.specialization ?? ""} maxLength={120} />
+              </div>
+              <button type="submit" className="admin-btn admin-btn-primary">حفظ</button>
+            </form>
+          </div>
+        </div>
       </div>
 
       <div className="admin-card">

@@ -1,3 +1,4 @@
+import { toLatinDigits } from "@/lib/format";
 // مجتمع الأستاذ — option lists shared by the public join form, the admin
 // filters, and the broadcast audience picker. One source of truth so a value
 // saved by a teacher always matches what the team can segment on later.
@@ -90,4 +91,18 @@ export function rpcErrorMessage(code: unknown): string {
  */
 export function safeSearchTerm(raw: string): string {
   return raw.trim().replace(/[,.()"\\*:]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/** "OST-0100" — mirrors community_member_code() in 0007_member_cards.sql. */
+export function memberCode(n: number): string {
+  return `OST-${String(n).padStart(4, "0")}`;
+}
+
+/**
+ * A search box value that names a membership number — "OST-0104", "ost0104",
+ * "0104" or "104" (Arabic-Indic digits too) — as the number, else null.
+ */
+export function parseMemberNumber(q: string): number | null {
+  const m = toLatinDigits(q.trim()).match(/^(?:ost-?)?0*(\d{1,7})$/i);
+  return m ? Number(m[1]) : null;
 }

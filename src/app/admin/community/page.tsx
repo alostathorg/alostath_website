@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatArabicDate, latinDigitsDeep } from "@/lib/format";
-import { MEMBER_STATUS_LABEL, safeSearchTerm } from "@/lib/community";
+import { MEMBER_STATUS_LABEL, memberCode, parseMemberNumber, safeSearchTerm } from "@/lib/community";
+import { emailConfigured } from "@/lib/email";
 import type { CommunityMember, MemberStatus } from "@/lib/types";
 import MemberStatusSelect from "./MemberStatusSelect";
 import MemberDeleteButton from "./MemberDeleteButton";
+import CardBacklogPanel from "./CardBacklogPanel";
+import { cardBacklogStatus } from "./actions";
 import { Icon } from "../icons";
 
 export const dynamic = "force-dynamic";
@@ -41,14 +44,18 @@ export default async function CommunityMembersPage({
 
   if (status) query = query.eq("status", status);
   const term = safeSearchTerm(q);
-  if (term) {
+  // "OST-0104", "ost0104" or just "104" finds a membership number.
+  const memberNo = parseMemberNumber(q);
+  if (memberNo !== null) {
+    query = query.eq("member_no", memberNo);
+  } else if (term) {
     const like = `%${term}%`;
     query = query.or(
       `full_name.ilike.${like},email.ilike.${like},specialization.ilike.${like},workplace.ilike.${like},city.ilike.${like}`,
     );
   }
 
-  const { data, count } = await query;
+  const [{ data, count }, backlog] = await Promise.all([query, cardBacklogStatus()]);
   const rows = latinDigitsDeep((data ?? []) as CommunityMember[]);
 
   const exportHref = `/api/admin/community/export?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}) })}`;
@@ -68,6 +75,8 @@ export default async function CommunityMembersPage({
         <a href={exportHref} className="admin-btn admin-btn-ghost">تصدير CSV</a>
       </div>
 
+      <CardBacklogPanel pending={backlog.pending} failed={backlog.failed} emailReady={emailConfigured()} />
+
       <div className="admin-filterbar">
         <form method="get" className="admin-search" role="search">
           {status && <input type="hidden" name="status" value={status} />}
@@ -77,7 +86,7 @@ export default async function CommunityMembersPage({
             type="search"
             name="q"
             defaultValue={q}
-            placeholder="ابحث بالاسم أو البريد أو التخصص…"
+            placeholder="ابحث بالاسم أو البريد أو التخصص أو رقم العضوية…"
             aria-label="بحث في الأعضاء"
           />
         </form>
@@ -98,7 +107,7 @@ export default async function CommunityMembersPage({
         <table className="admin-table is-stack" aria-label="أعضاء المجتمع">
           <thead>
             <tr>
-              {["الاسم", "البريد", "المنطقة", "المرحلة", "الاهتمامات", "الحالة", "التاريخ"].map((h) => (
+              {["الاسم", "الرقم", "البريد", "المنطقة", "المرحلة", "الاهتمامات", "الحالة", "التاريخ"].map((h) => (
                 <th key={h}>{h}</th>
               ))}
               <th scope="col" className="admin-th-actions"><span className="sr-only">إجراءات</span></th>
@@ -110,6 +119,7 @@ export default async function CommunityMembersPage({
                 <td className="col-name">
                   <Link href={`/admin/community/${m.id}`} className="admin-rowtitle">{m.full_name}</Link>
                 </td>
+                <td className="admin-cell-ltr" data-label="الرقم" style={{ whiteSpace: "nowrap" }}>{memberCode(m.member_no)}</td>
                 <td className="admin-cell-ltr" data-label="البريد">{m.email}</td>
                 <td data-label="المنطقة">{m.region || "—"}</td>
                 <td data-label="المرحلة">{m.school_stage || "—"}</td>
@@ -143,7 +153,7 @@ export default async function CommunityMembersPage({
             ))}
             {rows.length === 0 && (
               <tr className="admin-empty-row">
-                <td colSpan={8} className="admin-empty">
+                <td colSpan={9} className="admin-empty">
                   {q || status ? "لا نتائج مطابقة لهذا البحث." : "لا يوجد أعضاء بعد — شارك رابط صفحة المجتمع لتبدأ العضويات."}
                 </td>
               </tr>

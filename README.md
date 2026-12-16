@@ -66,7 +66,7 @@ Optional, and only needed to send community broadcasts:
 
 ```
 RESEND_API_KEY=...                   # https://resend.com → API Keys
-COMMUNITY_FROM_EMAIL=مجتمع الأستاذ <community@ostath.sa>
+COMMUNITY_FROM_EMAIL=مجتمع الأستاذ <contact@ostath.sa>
 NEXT_PUBLIC_SITE_URL=https://ostath.sa
 ```
 

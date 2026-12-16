@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CONTRIBUTIONS, INTERESTS, REGIONS, SCHOOL_STAGES, rpcErrorMessage } from "@/lib/community";
 import { validEmail, validPhone } from "@/lib/validate";
 import { toLatinDigits } from "@/lib/format";
+import { memberCardImages } from "@/lib/memberCardData";
+import MemberCardActions from "@/components/MemberCardActions";
 
 /**
  * The join form for مجتمع الأستاذ.
@@ -56,6 +58,17 @@ export default function JoinForm() {
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState<null | "created" | "updated">(null);
+  // A brand-new member's card, shown straight away — the email follows.
+  const [card, setCard] = useState<{ memberNo: string; cardId: string } | null>(null);
+  const doneRef = useRef<HTMLDivElement>(null);
+
+  // The visitor pressed submit at the foot of a long form; what replaces it is
+  // shorter, so without this they are left looking at the section below.
+  useEffect(() => {
+    if (!done || !doneRef.current) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    doneRef.current.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [done]);
 
   const toggle = (setter: (fn: (prev: string[]) => string[]) => void) => (v: string) =>
     setter((prev) => (prev.includes(v) ? prev.filter((x) => x !== v) : [...prev, v]));
@@ -117,6 +130,9 @@ export default function JoinForm() {
         setFailure(rpcErrorMessage(json?.error));
         return;
       }
+      if (json?.status !== "updated" && typeof json?.card_id === "string" && typeof json?.member_no === "string") {
+        setCard({ memberNo: json.member_no, cardId: json.card_id });
+      }
       setDone(json?.status === "updated" ? "updated" : "created");
     } catch {
       setFailure("تعذّر الاتصال بالخادم — تحقّق من اتصالك ثم أعد المحاولة.");
@@ -125,9 +141,30 @@ export default function JoinForm() {
     }
   }
 
+  if (done === "created" && card) {
+    return (
+      <div className="cm-panel" ref={doneRef}>
+        <div className="cm-done cm-done-card">
+          <span className="cm-done-k">بطاقة العضوية · <span dir="ltr">{card.memberNo}</span></span>
+          <h3>أهلاً بك في مجتمع الأستاذ!</h3>
+          <p>
+            سعدنا بانضمامك — هذه بطاقة عضويتك. حمّلها وشاركها مع زملائك، وأرسلنا نسخةً منها إلى
+            بريدك الإلكتروني أيضاً.
+          </p>
+          <MemberCardActions
+            memberNo={card.memberNo}
+            images={memberCardImages(card.cardId)}
+            pageUrl={`/community/card/${card.cardId}`}
+          />
+          <a href="#idea" className="cm-done-link">شارك فكرتك الآن ←</a>
+        </div>
+      </div>
+    );
+  }
+
   if (done) {
     return (
-      <div className="cm-panel">
+      <div className="cm-panel" ref={doneRef}>
         <div className="cm-done">
           <div className="ic">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
@@ -135,7 +172,7 @@ export default function JoinForm() {
           <h3>{done === "updated" ? "حدّثنا بياناتك!" : "أهلاً بك في مجتمع الأستاذ!"}</h3>
           <p>
             {done === "updated"
-              ? "أنت عضوٌ معنا بالفعل، وقد حدّثنا بياناتك بنجاح. سنصل إليك بكل جديد يخصّك."
+              ? "أنت عضوٌ معنا بالفعل، وقد حدّثنا بياناتك بنجاح. تجد بطاقة عضويتك في بريدك الإلكتروني."
               : "سعدنا بانضمامك — ستصلك أخبار الجوائز والمبادرات والمجلس أولاً بأول، وسندعوك للمساهمة بأفكارك."}
           </p>
           <a href="#idea" className="btn btn-secondary btn-md">شارك فكرتك الآن</a>

@@ -213,6 +213,14 @@ export interface CommunityMember {
   status: MemberStatus;
   source: string | null;
   token: string;
+  /** Sequential membership number (100, 101, …) — show it with memberCode(). */
+  member_no: number;
+  /** Public id behind the shareable card link. Not the unsubscribe token. */
+  card_id: string;
+  /** When the card email last went out, if ever. */
+  card_sent_at: string | null;
+  /** Why the last dashboard send of the card failed, if it did. */
+  card_send_error: string | null;
   admin_note: string | null;
   created_at: string;
   updated_at: string;
