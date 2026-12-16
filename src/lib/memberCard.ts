@@ -168,7 +168,7 @@ function cardFragment(data: MemberCardData, opts: MemberCardOptions, W: number, 
   <clipPath id="${idp}clip"><rect width="${W}" height="${H}" rx="${R}"/></clipPath>`;
 
   const lg = logo();
-  const logoH = 46 * u;
+  const logoH = 64 * u;
   const logoW = logoH * (lg.w / lg.h);
 
   const hasQr = !!opts.qr?.length;
