@@ -45,7 +45,7 @@ supabase/
   migrations/0002_community.sql  مجتمع الأستاذ tables, RLS, public write RPCs
   migrations/0003_brand_partners.sql  الإعلامات table + RLS
   migrations/0004_news.sql  الأخبار table + RLS
-  migrations/0005_translations.sql  الترجمات («مليون كلمة») table, counter, RLS
+  migrations/0005_translations.sql  السبورة (translations) table, counter, RLS
   seed.ts                  one‑time seed from the original hardcoded content
 ```
 
@@ -90,7 +90,7 @@ or the Supabase CLI (`supabase db push`):
   write).
 - `supabase/migrations/0004_news.sql` — الأخبار: the `news` table and its RLS
   (public read of published rows, admin write).
-- `supabase/migrations/0005_translations.sql` — الترجمات: the `translations`
+- `supabase/migrations/0005_translations.sql` — السبورة: the `translations`
   table, its word-count trigger, the `translations_totals()` counter and the
   `translation` settings row (sources + glossary).
 - `supabase/migrations/0006_registrations_review.sql` — الطلبات والاشتراكات:
@@ -270,17 +270,17 @@ to **false**, so a new item is a draft until an editor flips `منشور`.
 - The three latest items appear on the home page above the blog strip; the
   section is hidden while nothing is published.
 
-## الترجمات — «مليون كلمة» (`/translations`)
+## السبورة — translations (`/translations`)
 
 Education content from open sources, translated into Arabic each week and
 published only after review. The counter on `/translations` and the home page
-adds up published Arabic words toward 1,000,000.
+adds up published Arabic words. It shows a running total only, with no goal.
 
 **The loop.** A weekly scheduled Claude task (Sunday morning) reads the source
 list and glossary from `site_settings.translation`, picks 3–5 new items, and
 inserts them into `translations` with `status = 'draft'`. Items the editor sent
 back (`revise`) are rewritten first, using `review_note`. Nothing reaches the
-site until an editor approves it in **الترجمات** in the dashboard.
+site until an editor approves it in **السبورة** in the dashboard.
 
 **Rights.** `mode = 'full'` only for sources whose licence allows translation
 (CC BY, BY‑SA, BY‑NC, BY‑NC‑SA, public domain). Everything else — including CC

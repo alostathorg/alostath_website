@@ -198,7 +198,7 @@ export async function getFeaturedIdeas(limit = 6): Promise<CommunityIdea[]> {
   return latinDigitsDeep((data as CommunityIdea[] | null) ?? []);
 }
 
-// ── الترجمات («مليون كلمة») ──────────────────────────────────────────────────
+// ── السبورة (translations) ──────────────────────────────────────────────────
 // RLS already returns only published rows to the anon client; the status
 // filter keeps an admin session on the same page a visitor sees.
 
@@ -227,7 +227,7 @@ export async function getTranslation(slug: string): Promise<Translation | null> 
   return latinDigitsDeep((data as Translation | null) ?? null);
 }
 
-/** The «مليون كلمة» counter: published Arabic words and items. */
+/** The «السبورة» counter: published Arabic words and items. */
 export async function getTranslationTotals(): Promise<TranslationTotals> {
   const supabase = publicClient();
   if (!supabase) return { words: 0, items: 0 };

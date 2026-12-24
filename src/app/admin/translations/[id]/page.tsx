@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatArabicDate, latinDigitsDeep } from "@/lib/format";
-import { STATUS_LABELS, formatCount, languageLabel } from "@/lib/translations";
+import { STATUS_LABELS, TRANSLATIONS_NAV_LABEL, formatCount, languageLabel } from "@/lib/translations";
 import type { Translation } from "@/lib/types";
 import TranslationEditor from "./TranslationEditor";
 
@@ -17,7 +17,7 @@ export default async function TranslationReviewPage({ params }: { params: Promis
 
   return (
     <div>
-      <Link href={`/admin/translations?status=${t.status}`} className="admin-back">→ الترجمات</Link>
+      <Link href={`/admin/translations?status=${t.status}`} className="admin-back">→ {TRANSLATIONS_NAV_LABEL}</Link>
       <div className="admin-head">
         <div>
           <h1 className="admin-title">مراجعة ترجمة</h1>

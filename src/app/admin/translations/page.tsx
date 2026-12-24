@@ -4,10 +4,9 @@ import { formatArabicDate, latinDigitsDeep } from "@/lib/format";
 import {
   STATUS_LABELS,
   STATUSES,
+  TRANSLATIONS_NAV_LABEL,
   TRANSLATIONS_PATH,
-  WORDS_GOAL,
   formatCount,
-  goalPercent,
   modeLabel,
   sourceOf,
 } from "@/lib/translations";
@@ -55,7 +54,6 @@ export default async function TranslationsAdminPage({
     counts[r.status] = (counts[r.status] ?? 0) + 1;
     if (r.status === "published") words += r.word_count;
   }
-  const pct = goalPercent(words);
 
   // Drafts are reviewed a week at a time, so they are grouped by the run that
   // produced them — each group carries its own bundled PDF.
@@ -71,7 +69,7 @@ export default async function TranslationsAdminPage({
     <div>
       <div className="admin-head">
         <div>
-          <h1 className="admin-title">الترجمات — مليون كلمة</h1>
+          <h1 className="admin-title">{TRANSLATIONS_NAV_LABEL}</h1>
           <p className="admin-subtitle">
             تصل المسودات كل أحد من المهمة الأسبوعية. راجع كل مادة، شارك ملف PDF مع الزملاء عند الحاجة، ثم اعتمدها أو
             أعدها لإعادة الصياغة. لا يظهر على الموقع إلا ما تعتمده.
@@ -89,18 +87,10 @@ export default async function TranslationsAdminPage({
             <div className="tr-goal-v">{formatCount(words)}</div>
           </div>
           <div>
-            <div className="tr-goal-k">الهدف</div>
-            <div className="tr-goal-v is-muted">{formatCount(WORDS_GOAL)}</div>
-          </div>
-          <div>
             <div className="tr-goal-k">مواد منشورة</div>
             <div className="tr-goal-v is-muted">{formatCount(counts.published ?? 0)}</div>
           </div>
         </div>
-        <div className="tr-goal-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-          <span style={{ width: `${pct}%` }} />
-        </div>
-        <div className="tr-goal-pct">{pct}% من المليون</div>
       </div>
 
       <div className="admin-filterbar">

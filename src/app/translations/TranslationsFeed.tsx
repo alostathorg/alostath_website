@@ -20,7 +20,7 @@ export default function TranslationsFeed({ items }: { items: Translation[] }) {
   return (
     <>
       {present.length > 1 && (
-        <div className="tl-filter" role="tablist" aria-label="تصفية الترجمات حسب التصنيف">
+        <div className="tl-filter" role="tablist" aria-label="تصفية مواد السبورة حسب التصنيف">
           <button type="button" role="tab" aria-selected={cat === "all"} className={`tl-tab${cat === "all" ? " is-active" : ""}`} onClick={() => setCat("all")}>
             الكل<span className="tl-tab-n">{formatCount(items.length)}</span>
           </button>

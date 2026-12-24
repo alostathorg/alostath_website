@@ -160,7 +160,7 @@ export default async function TranslationItemPage({ params }: { params: Promise<
           <div className="bl-after nw-after">
             <Link href={TRANSLATIONS_PATH} className="arrow-link">
               <span className="arrow-link__a" aria-hidden>→</span>
-              العودة إلى الترجمات
+              العودة إلى السبورة
             </Link>
           </div>
         </article>
@@ -192,7 +192,7 @@ export default async function TranslationItemPage({ params }: { params: Promise<
       {more.length > 0 && (
         <section className="dp-shade" data-reveal="1">
           <div className="dp-sec">
-            <SectionHead eyebrow="اقرأ أيضاً" title="ترجمات أخرى" />
+            <SectionHead eyebrow="اقرأ أيضاً" title="من السبورة أيضاً" />
             <div>
               {more.map((x) => (
                 <TranslationRow key={x.id} item={x} />
@@ -204,7 +204,7 @@ export default async function TranslationItemPage({ params }: { params: Promise<
 
       <section className="dp-sec" style={{ paddingBottom: "clamp(56px,7vw,84px)" }}>
         <DetailPager
-          all={{ href: TRANSLATIONS_PATH, label: "كل الترجمات" }}
+          all={{ href: TRANSLATIONS_PATH, label: "كل ما في السبورة" }}
           prev={newer ? { href: `${TRANSLATIONS_PATH}/${newer.slug}`, label: "الأحدث", title: newer.title } : null}
           next={older ? { href: `${TRANSLATIONS_PATH}/${older.slug}`, label: "الأقدم", title: older.title } : null}
         />

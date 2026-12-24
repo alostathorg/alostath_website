@@ -150,7 +150,7 @@ export interface PressAsset {
 
 export type SiteSettings = Record<string, unknown>;
 
-// ── الترجمات («مليون كلمة») ──────────────────────────────────────────────────
+// ── السبورة (translations) ──────────────────────────────────────────────────
 // Mirrors supabase/migrations/0005_translations.sql.
 export type TranslationStatus = "draft" | "revise" | "rejected" | "published";
 
