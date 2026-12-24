@@ -58,6 +58,7 @@ const G_MEDIA = "الصور والملفات";
 const G_TIMELINE = "الجدول الزمني";
 const G_OFFER = "عرض المعلّم";
 const G_LINKS = "الروابط";
+const G_JOIN = "دعوة للمشاركة";
 
 // Reusable row schemas for the repeater editors.
 const STEP_ITEM: Field[] = [
@@ -164,6 +165,9 @@ export const COLLECTIONS: Collection[] = [
       { name: "published_at", label: "تاريخ الخبر", type: "date", group: G_BASIC, listColumn: true },
       { name: "excerpt", label: "الملخّص", type: "textarea", help: "سطران على الأكثر — يظهر على البطاقة", group: G_TEXT },
       { name: "body", label: "نص الخبر", type: "lines", help: "اكتب كل فقرة في سطر مستقل", group: G_TEXT },
+      { name: "cta_label", label: "نص زر المشاركة", type: "text", help: "للإعلانات فقط — إن تُرك فارغاً يظهر «شارك الآن»", placeholder: "مثال: سجّل مشاركتك", group: G_JOIN },
+      { name: "cta_url", label: "رابط زر المشاركة", type: "text", help: "للإعلانات فقط — رابط نموذج خارجي، أو صفحة في الموقع مثل /community", placeholder: "https://…", group: G_JOIN },
+      { name: "closes_at", label: "آخر يوم للمشاركة", type: "date", help: "للإعلانات فقط، اختياري — بعد انتهاء هذا اليوم يتحوّل الزر إلى «انتهى التقديم»", group: G_JOIN },
       { name: "source_name", label: "اسم الوسيلة الإعلامية", type: "text", help: "لأخبار «في الإعلام» فقط", placeholder: "مثال: صحيفة الرياض", group: G_LINKS },
       { name: "source_url", label: "رابط الخبر الأصلي", type: "text", help: "لأخبار «في الإعلام» فقط — يظهر زر «اقرأ الخبر في مصدره»", placeholder: "https://…", group: G_LINKS },
       { name: "cover_url", label: "صورة الغلاف", type: "image", group: G_MEDIA },

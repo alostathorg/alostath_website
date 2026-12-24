@@ -96,6 +96,10 @@ function friendlyDbError(
       collection.fields[0];
     return `«${field.label}» مستخدم من قبل في سجل آخر — غيّره ثم احفظ مجدداً.`;
   }
+  // The code is ahead of the database: a migration has not been applied yet.
+  if (error.code === "PGRST204" && collection.table === "news") {
+    return "حفظ الأخبار يحتاج تطبيق الترحيل supabase/migrations/0008_news_cta.sql على قاعدة البيانات.";
+  }
   return error.message;
 }
 

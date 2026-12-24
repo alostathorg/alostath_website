@@ -97,8 +97,11 @@ or the Supabase CLI (`supabase db push`):
   follow-up status (`review_status`), internal note and `handled_at` on
   `registrations`, plus the admin UPDATE policy the dashboard needs. Until it
   runs, the inbox and detail pages still work but hide the status/note controls.
+- `supabase/migrations/0008_news_cta.sql` — الأخبار: the participation button
+  and closing date on announcements. Run it **before** deploying the matching
+  code; until it runs the dashboard cannot save news items.
 
-All four files are idempotent, so re-running them is safe. `0001` and `0002`
+All of these files are idempotent, so re-running them is safe. `0001` and `0002`
 have already been applied to the live project — never edit them; add a numbered
 file instead.
 
@@ -260,6 +263,10 @@ to **false**, so a new item is a draft until an editor flips `منشور`.
 - `pinned` puts an item in the wide card at the top of `/news`.
 - For `media` items, `source_name` / `source_url` show the outlet and a
   «اقرأ الخبر في مصدره» button that links to the original story.
+- For `announcement` items, `cta_label` / `cta_url` show a participation button
+  (an external form, or a page on the site such as `/community`) and `closes_at`
+  is the last day to take part, inclusive, Riyadh time. After it the button is
+  replaced by «انتهى التقديم».
 - The three latest items appear on the home page above the blog strip; the
   section is hidden while nothing is published.
 

@@ -6,7 +6,7 @@ import PageHero from "@/components/PageHero";
 import { DetailPager, SectionHead } from "@/components/DetailKit";
 import { getNews, getNewsItem } from "@/lib/queries";
 import { formatArabicDate } from "@/lib/format";
-import { NEWS_NAV_LABEL, NEWS_PATH, newsKindLabel, sourceFor } from "@/lib/news";
+import { NEWS_NAV_LABEL, NEWS_PATH, newsKindLabel, participationFor, sourceFor } from "@/lib/news";
 import NewsRow from "../NewsRow";
 
 export const revalidate = 60;
@@ -37,6 +37,7 @@ export default async function NewsItemPage({ params }: { params: Promise<{ slug:
   const more = timeline.filter((n) => n.slug !== item.slug).slice(0, 3);
 
   const source = item.kind === "media" ? sourceFor(item) : null;
+  const join = participationFor(item);
   const url = new URL(`${NEWS_PATH}/${item.slug}`, SITE).toString();
   const share = [
     {
@@ -98,6 +99,24 @@ export default async function NewsItemPage({ params }: { params: Promise<{ slug:
                 <a href={source.href} className="btn btn-primary btn-md" target="_blank" rel="noopener noreferrer">
                   اقرأ الخبر في مصدره ↗
                 </a>
+              )}
+            </div>
+          )}
+
+          {join && (
+            <div className={`nw-join${join.closed ? " is-closed" : ""}`}>
+              <div>
+                <div className="nw-source-k">{join.closesAt ? "آخر موعد للمشاركة" : "دعوة للمشاركة"}</div>
+                <div className="nw-source-v">{join.closesAt ? formatArabicDate(join.closesAt) : "باب المشاركة مفتوح"}</div>
+              </div>
+              {join.closed ? (
+                <span className="nw-join-closed">انتهى التقديم</span>
+              ) : join.href && (
+                join.internal ? (
+                  <Link href={join.href} className="btn btn-primary btn-lg">{join.label}</Link>
+                ) : (
+                  <a href={join.href} className="btn btn-primary btn-lg" target="_blank" rel="noopener noreferrer">{join.label} ↗</a>
+                )
               )}
             </div>
           )}

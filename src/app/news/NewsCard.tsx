@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { NewsItem } from "@/lib/types";
 import { formatArabicDate } from "@/lib/format";
-import { NEWS_PATH, newsKindLabel, sourceFor } from "@/lib/news";
+import { NEWS_PATH, deadlineOf, newsKindLabel, sourceFor } from "@/lib/news";
 
 const FALLBACK_COVER = "/assets/alostath-logo.png";
 
@@ -12,6 +12,7 @@ const FALLBACK_COVER = "/assets/alostath-logo.png";
  */
 export default function NewsCard({ item, wide = false }: { item: NewsItem; wide?: boolean }) {
   const source = item.kind === "media" ? sourceFor(item).name : null;
+  const deadline = deadlineOf(item);
   return (
     <Link href={`${NEWS_PATH}/${item.slug}`} className={`news-card${wide ? " is-wide" : ""}`}>
       <div className="news-card-media">
@@ -33,6 +34,12 @@ export default function NewsCard({ item, wide = false }: { item: NewsItem; wide?
             <>
               <span className="bl-dot" aria-hidden />
               <span>{source}</span>
+            </>
+          )}
+          {deadline && (
+            <>
+              <span className="bl-dot" aria-hidden />
+              <span>آخر موعد: {formatArabicDate(deadline)}</span>
             </>
           )}
         </div>
