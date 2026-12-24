@@ -2,7 +2,7 @@
 //
 // The header used to carry nine tabs, which needed ~773px of the 1144px content
 // box and forced a font-size hack between 981px and 1120px just to fit. The bar
-// now carries eight: the five programmes a teacher comes for, «الترجمات»,
+// now carries eight: the five programmes a teacher comes for, «السبورة»,
 // «الأخبار», and «من نحن».
 //
 // «الرئيسية» is the logo's job, and «المدونة» / «الملف الإعلامي» live in the
@@ -30,7 +30,7 @@ export const CONTACT: NavItem = { href: "/contact", label: "تواصل معنا"
 
 export const NEWS: NavItem = { href: NEWS_PATH, label: NEWS_NAV_LABEL, key: "news" };
 
-/** «مليون كلمة». A header tab, between the programmes and «الأخبار». */
+/** «السبورة» (translations). A header tab, between the programmes and «الأخبار». */
 export const TRANSLATIONS: NavItem = { href: TRANSLATIONS_PATH, label: TRANSLATIONS_NAV_LABEL, key: "translations" };
 
 /** The eight desktop tabs. Array order is RTL visual order, right → left. */

@@ -70,8 +70,8 @@ export default async function AdminDashboard() {
     },
     {
       n: draftTranslations,
-      label: `${TRANSLATIONS_NAV_LABEL} بانتظار المراجعة`,
-      cta: "راجع الترجمات",
+      label: `مواد ${TRANSLATIONS_NAV_LABEL} بانتظار المراجعة`,
+      cta: "راجع المسودات",
       href: "/admin/translations?status=draft",
       icon: "translations" as IconName,
       tone: "gold",

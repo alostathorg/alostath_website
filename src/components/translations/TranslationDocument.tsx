@@ -64,7 +64,7 @@ export default function TranslationDocument({
         <img className="tp-logo" src="/assets/alostath-logo.png" alt="مؤسسة الأستاذ" />
         <div className="tp-head-text">
           <strong>{TRANSLATIONS_TITLE}</strong>
-          <span>مبادرة «مليون كلمة» — مؤسسة الأستاذ</span>
+          <span>مؤسسة الأستاذ</span>
         </div>
         {index != null && <span className="tp-head-index">{index}</span>}
       </header>

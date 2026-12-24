@@ -36,7 +36,7 @@ export const HOME_SECTIONS: Array<{ key: string; label: string; page?: string }>
   { key: "programs", label: "منظومة الأستاذ (البطاقات)" },
   { key: "awards", label: "الجائزة الوطنية", page: "awards" },
   { key: "initiatives", label: "أبرز المبادرات", page: "initiatives" },
-  { key: "translations", label: "عدّاد «مليون كلمة»", page: "translations" },
+  { key: "translations", label: "عدّاد «السبورة»", page: "translations" },
   { key: "media", label: "الأخبار والمقالات" },
   { key: "join", label: "الانضمام والنشرة البريدية" },
 ];

@@ -1,22 +1,22 @@
-// «الترجمات» — shared vocabulary for the «مليون كلمة» translation section.
+// «السبورة» — shared vocabulary for the translation section.
 // The public pages, the home-page counter, the nav, the dashboard and the PDF
-// templates all read from here, so renaming the section (its name is still to
-// be chosen) or adding a category is a one-file change.
+// templates all read from here, so renaming the section or adding a category
+// is a one-file change. The route and the table keep the name «translations».
 
 import type { Translation, TranslationStatus } from "@/lib/types";
 import { normalizeExternalUrl, hostnameOf, text } from "@/lib/brandPartners";
 
-/** The nav / section label. Provisional until the section's name is chosen. */
-export const TRANSLATIONS_NAV_LABEL = "الترجمات";
+/** The nav / section label. */
+export const TRANSLATIONS_NAV_LABEL = "السبورة";
 
 /** The public section title shown in the hero and on the PDFs. */
-export const TRANSLATIONS_TITLE = "مليون كلمة للأستاذ";
+export const TRANSLATIONS_TITLE = "السبورة";
+
+/** One line under the title: what the section is. */
+export const TRANSLATIONS_LEDE = "أبحاث وتقارير وتجارب تعليمية من مصادر عالمية، ننقلها إلى العربية كل أسبوع.";
 
 /** Public route of the section. */
 export const TRANSLATIONS_PATH = "/translations";
-
-/** The goal the counter measures against. */
-export const WORDS_GOAL = 1_000_000;
 
 /** One line under every translation, on the page and in the PDF. */
 export const MACHINE_NOTE = "ترجمة آلية بمراجعة فريق مؤسسة الأستاذ";
@@ -59,13 +59,6 @@ export const languageLabel = (code: string | null | undefined) =>
 /** Counters and figures: Western digits with thousands separators (1,250,000). */
 const NUM = new Intl.NumberFormat("en-US");
 export const formatCount = (n: number | null | undefined) => NUM.format(Math.max(0, Math.round(n ?? 0)));
-
-/** Share of the million, 0–100, one decimal place — never shows 0 once anything is published. */
-export function goalPercent(words: number): number {
-  if (words <= 0) return 0;
-  const pct = (words / WORDS_GOAL) * 100;
-  return Math.min(100, Math.max(0.1, Math.round(pct * 10) / 10));
-}
 
 /** Where the original lives, safe to render as an outbound href. */
 export function sourceOf(t: Pick<Translation, "source_name" | "source_url">) {
