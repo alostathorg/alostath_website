@@ -76,6 +76,10 @@ export interface NewsItem {
   cover_url: string | null;
   source_name: string | null;
   source_url: string | null;
+  // Announcements only; absent until migration 0008 is applied.
+  cta_label?: string | null;
+  cta_url?: string | null;
+  closes_at?: string | null; // yyyy-mm-dd, last day inclusive
   pinned: boolean;
   published_at: string | null;
   published: boolean;
